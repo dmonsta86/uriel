@@ -32,6 +32,14 @@ def register(commands):
         p = action("read", "Read a note with its revision expectation")
         p.add_argument("key")
         action("list", "List current notes and snapshots")
+        p = action("layout", "Create an optional timeline and actor layout")
+        p.add_argument("--stages", required=True, help="JSON stage array in timeline order")
+        p.add_argument("--actors", required=True, help="JSON actor array")
+        p = action("where", "Show records and compatible equations at an actor or stage")
+        p.add_argument("query")
+        p = action("collaborate", "Name the coordinator and optional working base model")
+        p.add_argument("--coordinator", required=True)
+        p.add_argument("--base-model", default=None, help="Existing record key; optional for every lane")
         p = action("rewrite", "Rewrite section prose, preserving history and conflicts")
         p.add_argument("key")
         p.add_argument("--file", required=True)
@@ -71,9 +79,49 @@ def register(commands):
     p.add_argument("--prediction", help="Frozen prediction key for mid-before")
     p.add_argument("--result", help="Result key for mid-after")
     p.add_argument("--prior", help="Mid-before receipt key for mid-after")
+    p = commands.add_parser("issues", help="List open issues or append a scoped resolution")
+    location(p)
+    p.add_argument("issue_action", nargs="?", default="list", choices=("list", "add", "close", "reopen"))
+    p.add_argument("key", nargs="?")
+    p.add_argument("--all", action="store_true", dest="include_closed")
+    p.add_argument("--file", help="Issue JSON for add")
+    p.add_argument("--verdict", help="Existing conclusive verdict key for close")
+    p.add_argument("--whole-issue", action="store_true")
+    p.add_argument("--reason", default="")
+    p = commands.add_parser("equation", help="Reusable, versioned equation records")
+    equations = p.add_subparsers(dest="equation_action", required=True)
+    for name in ("add", "version", "where-used"):
+        p = equations.add_parser(name)
+        location(p)
+        if name != "add":
+            p.add_argument("equation_id", help="Exact family.name.vN identity")
+        if name != "where-used":
+            p.add_argument("--file", required=True, help="Equation JSON")
+    p = commands.add_parser("lane", help="Independent lanes and create-only merge patches")
+    lanes = p.add_subparsers(dest="lane_action", required=True)
+    for name in ("add", "propose", "apply"):
+        p = lanes.add_parser(name)
+        location(p)
+        if name == "apply":
+            p.add_argument("file", help="Previously prepared JSON patch")
+            p.add_argument("--coordinator", required=True)
+        else:
+            p.add_argument("key", help="Lane key")
+            p.add_argument("--file", required=True)
+        if name == "propose":
+            p.add_argument("--output", required=True, help="Create-only JSON patch path")
 
 def load(path):
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+    def pairs(items):
+        result = {}
+        for k, value in items:
+            if k in result:
+                raise RecordError("Duplicate JSON field: " + k)
+            result[k] = value
+        return result
+    def constant(value):
+        raise RecordError("Non-finite JSON constant: " + value)
+    return json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=pairs, parse_constant=constant)
 
 def save(path, value):
     with Path(path).open("x", encoding="utf-8") as stream:
@@ -90,11 +138,64 @@ def backend(args):
         if not args.project and getattr(args, "record_action", None) != "connect":
             raise RecordError("Provide --project for ETAPI operations.")
         return Trilium(url, args.project or "connection-test", args.parent, exclusive_write=getattr(args, "exclusive_write", False))
-    return Folder(folder or "research-record")
+    read_only = (args.command in ("next", "summary", "check-before-push")
+                 or (args.command == "issues" and args.issue_action == "list")
+                 or (args.command == "equation" and args.equation_action == "where-used")
+                 or getattr(args, "record_action", None) in ("read", "list", "where", "verify", "export"))
+    return Folder(folder or "research-record", create=not read_only)
 
 def run(args):
     try:
         store = backend(args)
+        if args.command == "next":
+            from .record_method import next_step
+            if args.target:
+                raise RecordError("--target belongs to the legacy --root protocol.")
+            result = next_step(store)
+            if args.prompt:
+                if not isinstance(store, Folder):
+                    raise RecordError("For a Trilium next action, use --json; prompt output requires a local --folder.")
+                target = store.root / args.prompt
+                if target.is_symlink() or store.root not in target.resolve().parents:
+                    raise RecordError("Prompt must stay inside the record folder.")
+                with target.open("x", encoding="utf-8") as stream:
+                    stream.write("# Next research-record action\n\n" + json.dumps(result, indent=2, ensure_ascii=False) + "\n")
+                result["prompt_path"] = str(target)
+            return result
+        if args.command == "issues":
+            from . import record_issues
+            if args.issue_action == "list":
+                return record_issues.list_issues(store, args.include_closed)
+            if not args.key:
+                raise RecordError("Supply an issue key.")
+            if args.issue_action == "add":
+                if not args.file:
+                    raise RecordError("Supply --file for the issue record.")
+                row = load(args.file)
+                if not isinstance(row, dict) or row.get("kind", "issue") != "issue":
+                    raise RecordError("Expected an issue record.")
+                return rr.add_record(store, args.key, dict(row, kind="issue"))
+            if args.issue_action == "close":
+                if not args.verdict:
+                    raise RecordError("Supply --verdict with a conclusive verdict record key.")
+                return record_issues.close(store, args.key, args.verdict, args.whole_issue, args.reason)
+            return record_issues.reopen(store, args.key, args.reason)
+        if args.command == "equation":
+            from . import record_equations
+            if args.equation_action == "add":
+                return record_equations.add(store, load(args.file))
+            if args.equation_action == "version":
+                return record_equations.version(store, args.equation_id, load(args.file))
+            return record_equations.where_used(store, args.equation_id)
+        if args.command == "lane":
+            from . import record_lanes
+            if args.lane_action == "add":
+                return record_lanes.add_lane(store, args.key, load(args.file))
+            if args.lane_action == "propose":
+                patch = record_lanes.propose(store, args.key, load(args.file))
+                save(args.output, patch)
+                return {"patch": args.output, "proposal": patch}
+            return record_lanes.apply_proposal(store, load(args.file), args.coordinator)
         if args.command == "summary":
             return rr.summary(store)
         if args.command == "check-before-push":
@@ -115,6 +216,15 @@ def run(args):
             return dict(note, expected=signature(note))
         if a == "list":
             return store.list()
+        if a == "layout":
+            from .record_layout import layout
+            return layout(store, load(args.stages), load(args.actors))
+        if a == "where":
+            from .record_layout import where
+            return where(store, args.query)
+        if a == "collaborate":
+            from .record_lanes import configure
+            return configure(store, args.coordinator, args.base_model)
         if a == "rewrite":
             expected = load(args.expected)
             if "result" in expected:

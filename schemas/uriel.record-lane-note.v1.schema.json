@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dmonsta86/uriel/schemas/uriel.record-lane-note.v1.schema.json",
+  "title": "Uriel append-only lane annotation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "text",
+    "tag",
+    "implication",
+    "lane",
+    "owner"
+  ],
+  "properties": {
+    "kind": {
+      "const": "lane-note"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tag": {
+      "enum": [
+        "observed",
+        "inferred",
+        "assumed"
+      ]
+    },
+    "implication": {
+      "type": "string",
+      "minLength": 1
+    },
+    "lane": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

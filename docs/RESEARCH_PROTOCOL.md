@@ -17,6 +17,14 @@ which it counts as done, and an owner: `agent` (an assistant may do it) or
 The protocol is experimental. It makes the usual research checks routine; it
 does not make a result true. See [Known limitations](LIMITATIONS.md).
 
+The [research method](METHOD.md) explains how to divide a question into checked
+parts, debate each step, preserve negatives, and keep unresolved issues in one
+record. For the optional note-tree workflow, use `uriel next --folder PATH`
+(or explicit Trilium location flags) to surface open issues, weak verdicts and
+incomplete equation pairs. Its [record fields and commands](RESEARCH_RECORD.md)
+complement the legacy `--root` protocol described below; method verdicts do
+not pass integrity gates or confer publication authority.
+
 ## How to work with it
 
 ### Working by yourself
@@ -366,6 +374,10 @@ shows its exact location and three concrete repairs.
 ## Authority boundaries
 
 `uriel next`, `uriel plan`, and `uriel paper` grant no Gate, Data Readiness,
-publication, or Blessing authority. They never call a model or the network. The
-only writes are the explicit ones: `plan lock`, `paper init`, `paper dp-add`,
-`paper dp-refresh`, `paper build`, and a create-only `next --prompt` file.
+publication, or Blessing authority. The legacy `--root` protocol and the
+Markdown record workflow never call a model or the network. Selecting a
+Trilium URL explicitly uses the existing ETAPI transport to read that record.
+For the legacy protocol, the only writes are the explicit ones: `plan lock`,
+`paper init`, `paper dp-add`, `paper dp-refresh`, `paper build`, and a create-only
+`next --prompt` file. Record mutations are listed in
+[Research records](RESEARCH_RECORD.md).

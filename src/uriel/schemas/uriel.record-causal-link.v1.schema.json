@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dmonsta86/uriel/schemas/uriel.record-causal-link.v1.schema.json",
+  "title": "Uriel research causal-link record",
+  "description": "A relation with both candidate directions and their timing, controls and measured-energy evidence. Unresolved direction evidence may be empty; supported or ruled-out directions require evidence. Runtime validates the endpoints and evidence bindings.",
+  "type": "object",
+  "required": [
+    "schema",
+    "kind",
+    "bindings",
+    "record_sha256",
+    "cause",
+    "effect",
+    "forward",
+    "reverse",
+    "loop"
+  ],
+  "properties": {
+    "schema": {
+      "const": "uriel.record-causal-link.v1"
+    },
+    "kind": {
+      "const": "causal-link"
+    },
+    "bindings": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "record_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "stage": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+    },
+    "actor": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+    },
+    "equations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,47}\\.[a-z][a-z0-9_-]{0,47}\\.v[1-9][0-9]{0,5}$"
+      }
+    },
+    "cause": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+    },
+    "effect": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+    },
+    "forward": {
+      "$ref": "#/$defs/direction"
+    },
+    "reverse": {
+      "$ref": "#/$defs/direction"
+    },
+    "loop": {
+      "type": "boolean"
+    },
+    "natural_experiment": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "direction": {
+      "type": "object",
+      "required": [
+        "status",
+        "timing",
+        "controls",
+        "measured_energies",
+        "evidence"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "supported",
+            "ruled-out",
+            "unresolved"
+          ]
+        },
+        "timing": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "controls": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "measured_energies": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "supported",
+                  "ruled-out"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "loop": {
+            "const": true
+          }
+        },
+        "required": [
+          "loop"
+        ]
+      },
+      "then": {
+        "required": [
+          "natural_experiment"
+        ]
+      }
+    }
+  ]
+}

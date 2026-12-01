@@ -42,3 +42,26 @@ Research protocol and Paper Builder contracts include:
 - `uriel.plan_lock.v1`: a content-addressed analysis-plan lock; and
 - `uriel.next_step.v1`: the read-only seven-stage protocol state with one next
   action.
+
+Research-method contracts extend the existing note tree:
+
+- `uriel.record_layout.v1`: timeline, actor, and stage/actor records;
+- `uriel.record_equation.v1`: reusable equation versions with words, formula,
+  units, tests, compatibility, and uses;
+- `uriel.record-datapoint.v1`: observed, inferred, or assumed datapoints with
+  provenance, processing, and scoped null results;
+- `uriel.record-causal-link.v1`: both causal directions and loop-deciding experiments;
+- `uriel.record-verdict.v1`: scoped judgments, attacks, dependencies, and explicit corrections;
+- `uriel.record-issue.v1`: the original open issue and its deciding work;
+- `uriel.record-issue-event.v1`: retained closure and reopening events;
+- `uriel.record-coordination.v1` and `uriel.record-lane.v1`: an optional
+  coordinator, equal voices, and independent namespaces;
+- `uriel.record-derivation.v1` and `uriel.record-crosscheck.v1`: separately
+  recorded code/results and their later comparison; and
+- `uriel.lane-patch.v1`, `uriel.record-lane-note.v1`, and
+  `uriel.record-lane-merge.v1`: reviewable additions and their application receipt.
+
+See [Research records](../docs/RESEARCH_RECORD.md) for input fields and
+commands. Schemas assist editors; runtime checks also validate current
+references, immutable versions, and issue history. Neither establishes
+scientific correctness.
