@@ -429,7 +429,14 @@ def execute(args: argparse.Namespace, root: Path, report: Path) -> int:
                 "'uriel.paper_review.v1.schema.json','uriel.paper.v1.schema.json',"
                 "'uriel.datapoints.v1.schema.json','uriel.references.v1.schema.json',"
                 "'uriel.paper_check.v1.schema.json','uriel.paper_build.v1.schema.json',"
-                "'uriel.plan_lock.v1.schema.json','uriel.next_step.v1.schema.json'} "
+                "'uriel.plan_lock.v1.schema.json','uriel.next_step.v1.schema.json',"
+                "'uriel.record_layout.v1.schema.json','uriel.record_equation.v1.schema.json',"
+                "'uriel.record-datapoint.v1.schema.json','uriel.record-causal-link.v1.schema.json',"
+                "'uriel.record-verdict.v1.schema.json','uriel.record-issue.v1.schema.json',"
+                "'uriel.record-issue-event.v1.schema.json','uriel.lane-patch.v1.schema.json',"
+                "'uriel.record-coordination.v1.schema.json','uriel.record-lane.v1.schema.json',"
+                "'uriel.record-derivation.v1.schema.json','uriel.record-crosscheck.v1.schema.json',"
+                "'uriel.record-lane-note.v1.schema.json','uriel.record-lane-merge.v1.schema.json'} "
                 "| set(DATA_SCHEMA_FILES.values()); "
                 "actual={x.name for x in p.iterdir() if x.name.endswith('.json')}; "
                 "assert required <= actual, sorted(required-actual); print('packaged schemas: PASS')"
@@ -478,6 +485,10 @@ def execute(args: argparse.Namespace, root: Path, report: Path) -> int:
                     "--executable",
                     str(executable),
                 ],
+                env=clean_environment,
+            )
+            checked(
+                [str(python), "scripts/smoke_installed_method.py", "--executable", str(executable)],
                 env=clean_environment,
             )
 

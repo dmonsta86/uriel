@@ -703,7 +703,13 @@ def parser() -> argparse.ArgumentParser:
     verbatim_remove_ledger.add_argument("--confirm", action="store_true")
 
     next_cmd = commands.add_parser("next", help="show the single next research step from idea to submission (read-only)")
-    _root_argument(next_cmd)
+    next_location = next_cmd.add_mutually_exclusive_group()
+    next_location.add_argument("--root", default=None, help="Legacy project root (default: .)")
+    next_location.add_argument("--folder", default=None, help="Markdown research-record directory")
+    next_location.add_argument("--url", default=None, help="Explicitly selected Trilium ETAPI URL")
+    next_cmd.add_argument("--project", default=None, help="Stable project key for Trilium")
+    next_cmd.add_argument("--parent", default="root", help="Trilium parent note ID")
+    next_cmd.set_defaults(remote=False)
     next_cmd.add_argument(
         "--target",
         choices=NEXT_TARGETS,
@@ -949,8 +955,20 @@ def _print_findings(findings: Sequence[Mapping[str, Any]], limit: int = 40) -> N
 
 
 def _print_human(command: str, result: Any, args: Optional[argparse.Namespace] = None) -> None:
-    if command in ("record", "trilium", "check-before-push", "summary", "checklist"):
+    if command in ("record", "trilium", "check-before-push", "summary", "checklist", "equation", "issues", "lane"):
         print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+        return
+    if command == "next" and isinstance(result, Mapping) and result.get("schema") == "uriel.record-next.v1":
+        action = result.get("next_action")
+        if action:
+            print("Next: {0} · {1}".format(action["code"], action["subject"]))
+            print("  Why: " + action["why"])
+            print("  Do: " + action["do"])
+            print("  Where: " + str(action["location"]))
+        else:
+            print("No open method findings in the declared record.")
+        print("Open findings: " + str(len(result["method_findings"])))
+        print(result["boundary"])
         return
     if command == "next" and isinstance(result, Mapping):
         stage = result.get("stage") or {}
@@ -1643,7 +1661,7 @@ def _parse_verbatim_links(values: Sequence[str]) -> List[Dict[str, str]]:
 
 def dispatch(args: argparse.Namespace) -> Any:
     command = args.command
-    if command in ("record", "trilium", "check-before-push", "summary", "checklist"):
+    if command in ("record", "trilium", "check-before-push", "summary", "checklist", "equation", "issues", "lane"):
         from .record_cli import run
         return run(args)
     if command == "init":
@@ -2006,9 +2024,14 @@ def dispatch(args: argparse.Namespace) -> Any:
                 args.root, args.user, confirmed=args.confirm
             )
     if command == "next":
-        result = next_step(args.root, target=args.target)
+        if args.folder or args.url or args.project:
+            if args.root:
+                raise Refusal("Choose a record location or a legacy --root project, not both.", code="RESEARCH_RECORD_REFUSED")
+            from .record_cli import run
+            return run(args)
+        result = next_step(args.root or ".", target=args.target)
         if args.prompt:
-            result.update(write_next_prompt(args.root, result, args.prompt))
+            result.update(write_next_prompt(args.root or ".", result, args.prompt))
         return result
     if command == "adversarial":
         if args.adversarial_action == "on":

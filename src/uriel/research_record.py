@@ -73,6 +73,13 @@ def user_key(identity):
 def add_record(store, identity, row):
     user_key(identity)
     kind = row.get("kind")
+    from . import record_method
+    if kind in record_method.KINDS:
+        return record_method.add_record(store, identity, row)
+    if kind in ("derivation", "crosscheck"):
+        from . import record_lanes
+        operation = record_lanes.add_derivation if kind == "derivation" else record_lanes.add_crosscheck
+        return operation(store, identity, row)
     if kind not in ("lead", "claim", "source", "decision", "gap", "ruled-out"):
         raise RecordError("Use the dedicated operation for this kind.")
     if kind == "lead":
@@ -81,6 +88,7 @@ def add_record(store, identity, row):
             raise RecordError("Running leads require a task assignment.")
     elif kind == "claim":
         validate_evidence_label(row)
+        row = dict(row, tag=record_method.claim_tag(row))
         if not isinstance(row.get("evidence", []), list) or any(not isinstance(v, str) for v in row.get("evidence", [])):
             raise RecordError("Claim evidence must be a list of record keys.")
     elif kind == "source":
@@ -139,7 +147,7 @@ def check_before_push(store, idea):
     rows = records(store, notes=notes)
     leads = effective_leads(store, rows)
     for identity, row in rows.items():
-        if row.get("kind") not in ("lead", "conclusion", "ruled-out", "task") and row.get("section") not in ("leads", "conclusions", "ruled-out"):
+        if row.get("kind") not in ("lead", "conclusion", "ruled-out", "task", "issue", "verdict", "equation", "lane") and row.get("section") not in ("leads", "conclusions", "ruled-out"):
             continue
         if row.get("kind") == "lead":
             row = leads[identity]
@@ -162,7 +170,10 @@ def check_before_push(store, idea):
             found = sorted(tokens & set(re.findall(r"\w+", text)))
             if found:
                 matches.append({"key": section, "status": "related section prose; review manually", "terms": found, "locator": notes[section]["locator"]})
+    from .record_method import findings
+    method_findings = findings(store, rows)
     return {"query": idea, "matches": matches, "status": "related records found" if matches else "nothing found",
+            "method_findings": method_findings, "work_remaining": bool(method_findings),
             "boundary": "Lexical search; not proof of absence."}
 
 def freeze(store, identity, row):
@@ -322,5 +333,8 @@ def summary(store):
             grouped[row["classification"]].append({"key": identity, **row})
     leads = effective_leads(store, rows)
     tasks = {k: dict(row, status=leads.get(row.get("lead"), {}).get("status", row["status"])) for k, row in rows.items() if row.get("kind") == "task"}
+    from .record_method import findings
+    from .record_issues import list_issues
     return {"conclusions": grouped, "leads": leads, "tasks": tasks,
+            "issues": list_issues(store, rows=rows)["issues"], "method_findings": findings(store, rows),
             "boundary": "Recorded audit, not scientific validation."}

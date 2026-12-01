@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dmonsta86/uriel/schemas/uriel.record-issue-event.v1.schema.json",
+  "title": "Uriel research issue-event record",
+  "description": "An append-only resolve or reopen event. Exact sequence, predecessor and verdict bindings are checked by the runtime. Whole-issue closure of a wrong-as-built verdict also requires its explicit conclusive closure and reason.",
+  "type": "object",
+  "required": [
+    "schema",
+    "kind",
+    "issue_id",
+    "sequence",
+    "previous",
+    "previous_sha256",
+    "action",
+    "reason",
+    "record_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "uriel.record-issue-event.v1"
+    },
+    "kind": {
+      "const": "issue-event"
+    },
+    "issue_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "previous": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+    },
+    "previous_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "action": {
+      "enum": [
+        "resolve",
+        "reopen"
+      ]
+    },
+    "reason": {
+      "type": "string"
+    },
+    "record_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "verdict_record": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+    },
+    "verdict_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "whole_issue": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "action": {
+            "const": "resolve"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "then": {
+        "required": [
+          "verdict_record",
+          "verdict_sha256",
+          "whole_issue"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "action": {
+            "const": "reopen"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "then": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "verdict_record"
+              ]
+            },
+            {
+              "required": [
+                "verdict_sha256"
+              ]
+            },
+            {
+              "required": [
+                "whole_issue"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

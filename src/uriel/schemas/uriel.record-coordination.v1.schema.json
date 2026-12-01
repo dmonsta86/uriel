@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dmonsta86/uriel/schemas/uriel.record-coordination.v1.schema.json",
+  "title": "Uriel declared research coordination",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "coordinator",
+    "voice_policy",
+    "base_model",
+    "question_sha256",
+    "bindings",
+    "record_sha256"
+  ],
+  "properties": {
+    "kind": {
+      "const": "coordination"
+    },
+    "coordinator": {
+      "type": "string",
+      "minLength": 1
+    },
+    "voice_policy": {
+      "const": "equal-say"
+    },
+    "base_model": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "question_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "bindings": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "record_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

@@ -1,0 +1,384 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dmonsta86/uriel/schemas/uriel.record-verdict.v1.schema.json",
+  "title": "Uriel research verdict record",
+  "description": "A participant judgment bounded by its scope, evidence and recorded attacks. Weak remains work to do. Final judgments never grant scientific, Gate or publication authority. The runtime checks references, dependencies and supersession.",
+  "type": "object",
+  "required": [
+    "schema",
+    "kind",
+    "bindings",
+    "record_sha256",
+    "verdict",
+    "target",
+    "scope",
+    "reason",
+    "basis",
+    "attacks",
+    "conditions",
+    "depends_on",
+    "wrong_as_built",
+    "whole_issue_closed"
+  ],
+  "properties": {
+    "schema": {
+      "const": "uriel.record-verdict.v1"
+    },
+    "kind": {
+      "const": "verdict"
+    },
+    "bindings": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "record_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "stage": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+    },
+    "actor": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+    },
+    "equations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,47}\\.[a-z][a-z0-9_-]{0,47}\\.v[1-9][0-9]{0,5}$"
+      }
+    },
+    "verdict": {
+      "enum": [
+        "solid",
+        "wrong",
+        "conditional",
+        "weak"
+      ]
+    },
+    "target": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "basis": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+      },
+      "uniqueItems": true
+    },
+    "attacks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "test",
+          "outcome",
+          "reason"
+        ],
+        "properties": {
+          "test": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+          },
+          "outcome": {
+            "enum": [
+              "survived",
+              "failed",
+              "inconclusive"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "conditions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      },
+      "uniqueItems": true
+    },
+    "depends_on": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+      },
+      "uniqueItems": true
+    },
+    "decider": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "wrong_as_built": {
+      "type": "boolean"
+    },
+    "whole_issue_closed": {
+      "type": "boolean"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "closure_reason": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "next_mechanism": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "supersedes": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+    }
+  },
+  "additionalProperties": true,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "enum": [
+              "solid",
+              "wrong",
+              "conditional"
+            ]
+          }
+        },
+        "required": [
+          "verdict"
+        ]
+      },
+      "then": {
+        "properties": {
+          "basis": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+            },
+            "uniqueItems": true,
+            "minItems": 1
+          },
+          "attacks": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "solid"
+          }
+        },
+        "required": [
+          "verdict"
+        ]
+      },
+      "then": {
+        "properties": {
+          "attacks": {
+            "items": {
+              "properties": {
+                "outcome": {
+                  "const": "survived"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "wrong"
+          }
+        },
+        "required": [
+          "verdict"
+        ]
+      },
+      "then": {
+        "properties": {
+          "attacks": {
+            "contains": {
+              "type": "object",
+              "required": [
+                "outcome"
+              ],
+              "properties": {
+                "outcome": {
+                  "const": "failed"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "conditional"
+          }
+        },
+        "required": [
+          "verdict"
+        ]
+      },
+      "then": {
+        "required": [
+          "decider"
+        ],
+        "properties": {
+          "conditions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "uniqueItems": true,
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "weak"
+          }
+        },
+        "required": [
+          "verdict"
+        ]
+      },
+      "then": {
+        "required": [
+          "decider"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "wrong_as_built": {
+            "const": true
+          }
+        },
+        "required": [
+          "wrong_as_built"
+        ]
+      },
+      "then": {
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "verdict": {
+            "const": "wrong"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "whole_issue_closed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "whole_issue_closed"
+              ]
+            },
+            "then": {
+              "required": [
+                "closure_reason"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "whole_issue_closed": {
+                  "const": false
+                }
+              },
+              "required": [
+                "whole_issue_closed"
+              ]
+            },
+            "then": {
+              "required": [
+                "next_mechanism"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "supersedes"
+        ]
+      },
+      "then": {
+        "properties": {
+          "verdict": {
+            "enum": [
+              "solid",
+              "wrong",
+              "conditional"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

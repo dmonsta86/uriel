@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dmonsta86/uriel/schemas/uriel.record-issue.v1.schema.json",
+  "title": "Uriel research issue record",
+  "description": "The immutable opening entry for an open issue. The effective open/closed state is derived from retained issue-event notes. Stage or actor is required; evidence and deciding work remain explicit.",
+  "type": "object",
+  "required": [
+    "schema",
+    "kind",
+    "bindings",
+    "record_sha256",
+    "id",
+    "issue",
+    "raised_by",
+    "date",
+    "status",
+    "verdict",
+    "evidence_path",
+    "carrier",
+    "decider",
+    "predicted_size",
+    "next_mechanism"
+  ],
+  "properties": {
+    "schema": {
+      "const": "uriel.record-issue.v1"
+    },
+    "kind": {
+      "const": "issue"
+    },
+    "bindings": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "record_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "stage": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+    },
+    "actor": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+    },
+    "equations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,47}\\.[a-z][a-z0-9_-]{0,47}\\.v[1-9][0-9]{0,5}$"
+      }
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+    },
+    "issue": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "raised_by": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "status": {
+      "const": "open"
+    },
+    "verdict": {
+      "const": "weak"
+    },
+    "evidence_path": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+      },
+      "uniqueItems": true
+    },
+    "carrier": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "decider": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "predicted_size": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "value",
+            "unit"
+          ],
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            }
+          },
+          "not": {
+            "required": [
+              "unknown"
+            ]
+          },
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "required": [
+            "unknown"
+          ],
+          "properties": {
+            "unknown": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "next_mechanism": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": true,
+  "anyOf": [
+    {
+      "required": [
+        "stage"
+      ]
+    },
+    {
+      "required": [
+        "actor"
+      ]
+    }
+  ]
+}

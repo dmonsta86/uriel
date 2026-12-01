@@ -2,7 +2,7 @@
   "schema": "uriel.readme_pointer.v1",
   "locale": "es",
   "readme_path": "README.es.md",
-  "readme_sha256": "3783103f0992ed3efa7e2c49106deaeb9ec7f5bce0ada133f4b89410851fdd53",
-  "canonical_sha256": "4cedecdddf073783d23928884395ba4db3aa7ab9a584b98a04aef4461cf82d46",
+  "readme_sha256": "edadfb507899cf2a5d73d9ea9c02354e1e4675b299dfbf05163cdb258ded3de4",
+  "canonical_sha256": "07d94f92cc24c934574cebfbe79caf2aba0bdc1f86b5bc37560208f44ca230ac",
   "status": "pointer"
 }

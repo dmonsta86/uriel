@@ -1,5 +1,6 @@
 """Import, export, verification and checklists for research records."""
 from __future__ import annotations
+from collections import deque
 import json
 import zipfile
 from pathlib import Path
@@ -135,11 +136,13 @@ def export_zip(store, destination):
                     if digest(raw) != data["sha256"]:
                         raise RecordError("Attachment hash mismatch.")
                     archive.writestr("attachments/" + k + "/data", raw)
-            if k not in SECTIONS and k != "project":
+            if k != "project":
                 if hasattr(store, "id"):
-                    parent_keys = [pk for pk in SECTIONS if store.id(pk) in note["parents"]]
+                    parent_keys = [pk for pk in rows if pk != k and store.id(pk) in note["parents"]]
                 else:
-                    parent_keys = [pk for pk in SECTIONS if pk in note["parents"]]
+                    parent_keys = [pk for pk in rows if pk != k and any(
+                        (parent == "." and pk == "project") or Path(parent).name == pk
+                        for parent in note["parents"])]
                 if len(parent_keys) == 1:
                     row["parent"] = parent_keys[0]
             row["original_placement"] = note["parents"]
@@ -168,7 +171,7 @@ def import_zip(store, source):
             content = archive.read("notes/" + k + ".md").decode("utf-8")
             if digest(content) != row["sha256"] or not content.startswith("<!-- uriel-key:" + k + " -->\n"):
                 raise RecordError("Export hash or key mismatch.")
-            if row.get("parent") not in ("project", *SECTIONS):
+            if row.get("parent") not in keys or (row["parent"] == k and k != "project"):
                 raise RecordError("Invalid portable parent.")
             if k == "project" and parse_structured(content).get("project") != manifest["project"]:
                 raise RecordError("Export project record differs from manifest.")
@@ -180,7 +183,26 @@ def import_zip(store, source):
                     if digest(attachment) != data["sha256"]:
                         raise RecordError("Export attachment hash mismatch.")
             prepared.append((row, content, attachment))
-        prepared.sort(key=lambda p: 0 if p[0]["key"] == "project" else 1 if p[0]["key"] in SECTIONS else 2)
+        # Validate the entire parent graph before creating any notes. Nested
+        # layouts and lanes must survive export without flattening or cycles.
+        if "project" not in keys:
+            raise RecordError("Export has no project root.")
+        children = {identity: [] for identity in keys}
+        by_key = {item[0]["key"]: item for item in prepared}
+        for row, _, _ in prepared:
+            if row["key"] != "project":
+                children[row["parent"]].append(row["key"])
+            elif row["parent"] != "project":
+                raise RecordError("Invalid project root parent.")
+        ordered = []
+        pending = deque(["project"])
+        while pending:
+            identity = pending.popleft()
+            ordered.append(by_key[identity])
+            pending.extend(sorted(children[identity], key=lambda k: (k not in SECTIONS, k)))
+        if len(ordered) != len(prepared):
+            raise RecordError("Portable parent graph contains a cycle.")
+        prepared = ordered
         result = []
         for row, content, attachment in prepared:
             k = row["key"]
@@ -255,6 +277,9 @@ def checklist(store, stage, attestations=None, lead=None, prediction=None, resul
         pred = rows.get(prediction, {})
         add("frozen prediction", pred.get("kind") == "prediction" and pred.get("lead") == lead and valid_prediction(pred), "leads")
     elif stage == "pre-submission":
+        from .record_method import findings
+        for finding in findings(store, rows):
+            add("method: " + finding["code"] + ": " + finding["key"], False, finding["key"])
         claims = [r for r in rows.values() if r.get("kind") == "claim"]
         valid = bool(claims)
         for claim in claims:

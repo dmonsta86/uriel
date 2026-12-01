@@ -4,6 +4,15 @@ Read the authoritative Trilium tree (or the Markdown folder) before proposing wo
 
 For detailed instructions, see [Research records](docs/RESEARCH_RECORD.md). Existing legacy-project instructions follow.
 
+Use the [research method](docs/METHOD.md) to separate observations, inferences
+and assumptions, preserve clean negatives, and keep unresolved issues visible.
+For a note tree, run `uriel next --folder PATH` or the explicit Trilium location
+flags; `--root` below selects the legacy project workflow. Read equation words
+and formulas together, scope every verdict, and leave weak verdicts as work to
+do. Optional independent lanes submit patch proposals to one coordinator; add
+child notes without rewriting the author's exact text. A recorded judgment
+does not grant scientific or publication authority.
+
 # Uriel AI Entry — Provider-Neutral Instruction Surface
 
 Welcome to Uriel. Uriel is an offline-first research development and assurance ecosystem.
