@@ -108,6 +108,17 @@ class ImpossibleValueTests(unittest.TestCase):
 
     def test_estimate_inside_interval_is_clean(self) -> None:
         self.assertEqual([], check_text("d = 0.42, 95% CI [0.10, 0.70]")["issues"])
+        self.assertEqual([], check_text("d = 0.20, 95% CI [-0.15, 0.55]")["issues"])
+        self.assertEqual([], check_text("OR = 1.42, 95% CI [1.05, 1.92]")["issues"])
+        self.assertEqual([], check_text("R2 = 0.42, adjusted R2 = -0.02, \u03b7\u00b2 = 0.18")["issues"])
+
+    def test_nonpositive_ratios_and_impossible_variance_explained_are_grave(self) -> None:
+        found = codes(
+            "OR = 0.00. aHR = -1.25. RR = 1.30, 95% CI [-0.10, 2.70]. "
+            "R^2 = 1.18. \u03b7\u00b2 = -0.04. adjusted R2 = 1.05."
+        )
+        self.assertGreaterEqual(found.count("STAT_NONPOSITIVE_RATIO"), 3)
+        self.assertGreaterEqual(found.count("STAT_IMPOSSIBLE_VARIANCE_EXPLAINED"), 3)
 
     def test_line_numbers_are_reported(self) -> None:
         issues = check_text("first line\n\nt(28) = 2.20, p = .36")["issues"]

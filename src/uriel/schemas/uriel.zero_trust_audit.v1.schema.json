@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dmonsta86/uriel/schemas/uriel.zero_trust_audit.v1.schema.json",
+  "title": "Uriel Symmetric Zero-Trust and workspace continuity audit",
+  "description": "Read-only audit checking imported external conclusions, internal assumed self-beliefs, verdict commitment calibration, and lead-consolidation balance symmetrically. Grants no scientific or Gate authority.",
+  "type": "object",
+  "required": [
+    "schema",
+    "status",
+    "parameters",
+    "summary",
+    "calibrated_verdicts",
+    "findings",
+    "boundaries",
+    "report_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "uriel.zero_trust_audit.v1"
+    },
+    "status": {
+      "enum": [
+        "CLEAN",
+        "REVIEW_RECOMMENDED",
+        "ACTION_REQUIRED"
+      ]
+    },
+    "parameters": {
+      "type": "object",
+      "required": [
+        "lambda_error",
+        "commit_threshold",
+        "max_unconsolidated_leads"
+      ]
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "external_authority_flags",
+        "internal_self_belief_flags",
+        "verdicts_evaluated",
+        "open_leads",
+        "completed_leads",
+        "lead_closure_ratio",
+        "compiled_reusable_building_blocks"
+      ]
+    },
+    "calibrated_verdicts": {
+      "type": "array"
+    },
+    "findings": {
+      "type": "array"
+    },
+    "boundaries": {
+      "type": "object",
+      "required": [
+        "symmetric_scrutiny",
+        "advisory_only",
+        "scientific_truth_decided",
+        "gate_authority",
+        "writes"
+      ]
+    },
+    "report_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "additionalProperties": false
+}

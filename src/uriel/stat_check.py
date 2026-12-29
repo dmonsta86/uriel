@@ -90,6 +90,16 @@ _R_DF_RE = re.compile(r"(?<![A-Za-z0-9_])r\s*\(\s*\d+\s*\)\s*=\s*(?P<value>" + _
 _DISPERSION_RE = re.compile(
     r"(?<![A-Za-z0-9_])(?P<name>SD|SE|SEM|s\.d\.|variance|Var)\s*=\s*(?P<value>-|\u2212)\s*(?:\d|\.\d)"
 )
+_RATIO_NAMES = frozenset({"or", "aor", "rr", "arr", "hr", "ahr", "irr"})
+_RATIO_EST_RE = re.compile(
+    r"(?<![A-Za-z0-9_])(?P<name>a?OR|a?RR|a?HR|IRR)\s*=\s*(?P<value>" + _NUM + r")(?!\d)(?!\.\d)"
+)
+_VARIANCE_EXPLAINED_RE = re.compile(
+    r"(?<![A-Za-z0-9_])"
+    r"(?P<adj>(?:adj(?:usted)?\.?\s+)?)?"
+    r"(?P<name>R\s*(?:\^\s*2|\u00b2|2)|(?:partial\s+)?(?:\u03b7|eta)\s*(?:_?p)?\s*(?:\^\s*2|\u00b2|2)|(?:\u03c9|omega)\s*(?:\^\s*2|\u00b2|2))"
+    r"\s*=\s*(?P<value>" + _NUM + r")(?!\d)(?!\.\d)"
+)
 _CI_RE = re.compile(
     r"(?P<level>\d{1,3}(?:\.\d+)?)\s*%\s*"
     r"(?:CI|C\.I\.|CrI|confidence interval|credible interval)"
@@ -500,6 +510,23 @@ def check_impossible_values(text: str) -> List[Dict[str, Any]]:
             "A standard deviation, standard error, or variance cannot be negative.",
             grave=True, name=match.group("name"),
         ))
+    for match in _RATIO_EST_RE.finditer(text):
+        ratio_val = _to_float(match.group("value"))
+        if ratio_val <= 0.0:
+            issues.append(_issue(
+                "STAT_NONPOSITIVE_RATIO", text, match.start(), match.end(),
+                "An odds ratio, risk ratio, hazard ratio, or incidence-rate ratio is strictly positive on the multiplicative scale.",
+                grave=True, name=match.group("name"), value=match.group("value"),
+            ))
+    for match in _VARIANCE_EXPLAINED_RE.finditer(text):
+        var_val = _to_float(match.group("value"))
+        is_adjusted = bool(match.group("adj") and match.group("adj").strip())
+        if var_val > 1.0 or (not is_adjusted and var_val < 0.0) or (is_adjusted and var_val < -1.0):
+            issues.append(_issue(
+                "STAT_IMPOSSIBLE_VARIANCE_EXPLAINED", text, match.start(), match.end(),
+                "A proportion of variance explained (R^2, eta^2, omega^2) cannot exceed 1.0 (or fall below 0 when unadjusted).",
+                grave=True, name=match.group("name").strip(), value=match.group("value"), adjusted=is_adjusted,
+            ))
     for match in _CI_RE.finditer(text):
         level = float(match.group("level"))
         lo_token, hi_token = match.group("lo"), match.group("hi")
@@ -523,14 +550,21 @@ def check_impossible_values(text: str) -> List[Dict[str, Any]]:
         if estimate:
             est_token = estimate.group("est")
             est = _to_float(est_token)
+            est_name = estimate.group("name")
             tolerance = max(_half_unit(est_token), _half_unit(lo_token), _half_unit(hi_token)) + 1e-12
+            start = match.start() - (len(before) - estimate.start())
             if est < lo - tolerance or est > hi + tolerance:
-                start = match.start() - (len(before) - estimate.start())
                 issues.append(_issue(
                     "STAT_ESTIMATE_OUTSIDE_CI", text, start, match.end(),
                     "The point estimate lies outside its own reported interval.",
                     grave=True, estimate=est_token, lower=lo_token, upper=hi_token,
-                    name=estimate.group("name"),
+                    name=est_name,
+                ))
+            if est_name.casefold() in _RATIO_NAMES and lo <= 0.0 and est > 0.0:
+                issues.append(_issue(
+                    "STAT_NONPOSITIVE_RATIO", text, start, match.end(),
+                    "A multiplicative ratio interval ({0}) cannot include zero or negative bounds; check whether log-scale bounds were reported without exponentiation.".format(est_name),
+                    grave=True, name=est_name, lower=lo_token, upper=hi_token,
                 ))
     for match in _COUNT_PERCENT_RE.finditer(text):
         k, n = int(match.group("k")), int(match.group("n"))

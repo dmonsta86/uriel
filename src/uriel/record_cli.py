@@ -56,6 +56,16 @@ def register(commands):
         p = action("verify", "Verify stable keys, content and optional baseline")
         p.add_argument("--baseline")
         p.add_argument("--save-baseline")
+        p = action("graph", "Analyze derivation graph, minimum-cut reserve, fan-in and workspace hygiene (read-only)")
+        p.add_argument("--max-fan-in", type=int, default=10, help="Single-step conjunctive fan-in ceiling (default: 10)")
+        p = action("revise", "Evaluate oracle-free selective belief revision under premise withdrawal (read-only)")
+        p.add_argument("--withdraw", action="append", default=[], dest="withdrawn", help="Premise record key to withdraw; repeatable")
+        p.add_argument("--policy", choices=("strict", "surviving", "both"), default="both")
+        p.add_argument("--include-damaged", action="store_true", help="Also treat wrong verdicts or unverified receipts as broken seeds")
+        p = action("zero-trust", "Audit external authority premises and internal self-beliefs symmetrically (read-only)")
+        p.add_argument("--lambda-error", type=float, default=3.5, help="Asymmetric false-commitment loss weight (default: 3.5)")
+        p.add_argument("--commit-threshold", type=float, default=0.75, help="Base calibrated commitment threshold in [0, 1]")
+        p.add_argument("--max-open-leads", type=int, default=5, help="Consolidation alert ceiling for open leads")
         p = action("export", "Export a portable ZIP")
         p.add_argument("file")
         p = action("import-zip", "Import a portable ZIP without duplicating keys")
@@ -110,6 +120,17 @@ def register(commands):
             p.add_argument("--file", required=True)
         if name == "propose":
             p.add_argument("--output", required=True, help="Create-only JSON patch path")
+    p = commands.add_parser("calibrate", help="Compute error-aversive commitment calibration or audit a research record")
+    location(p)
+    p.add_argument("--prior", type=float, default=None, help="Prior reliability p0 in [0, 1] for direct commitment calculation")
+    p.add_argument("--passed-tests", type=int, default=0, help="Number of independent diagnostic tests survived")
+    p.add_argument("--test-power", type=float, default=0.34, help="Per-test flaw-detection power eta in [0, 1]")
+    p.add_argument("--lambda-error", type=float, default=3.5, help="Asymmetric false-commitment penalty lambda > 0")
+    p.add_argument("--test-cost", type=float, default=0.022, help="Per-test cost kappa >= 0")
+    p.add_argument("--commit-threshold", type=float, default=0.75, help="Base commitment threshold in [0, 1]")
+    p.add_argument("--conflict-index", type=float, default=0.0, help="Prior/observation conflict index in [0, 1]")
+    p.add_argument("--max-tests", type=int, default=12, help="Horizon for utility-optimal test stopping (0..64)")
+    p.add_argument("--max-open-leads", type=int, default=5, help="Consolidation alert ceiling when auditing a record")
 
 def load(path):
     def pairs(items):
@@ -138,15 +159,40 @@ def backend(args):
         if not args.project and getattr(args, "record_action", None) != "connect":
             raise RecordError("Provide --project for ETAPI operations.")
         return Trilium(url, args.project or "connection-test", args.parent, exclusive_write=getattr(args, "exclusive_write", False))
-    read_only = (args.command in ("next", "summary", "check-before-push")
+    read_only = (args.command in ("next", "summary", "check-before-push", "calibrate", "graph")
                  or (args.command == "issues" and args.issue_action == "list")
                  or (args.command == "equation" and args.equation_action == "where-used")
-                 or getattr(args, "record_action", None) in ("read", "list", "where", "verify", "export"))
+                 or getattr(args, "record_action", None) in ("read", "list", "where", "verify", "export", "graph", "revise", "zero-trust"))
     return Folder(folder or "research-record", create=not read_only)
 
 def run(args):
     try:
+        if args.command == "calibrate" and args.prior is not None:
+            if args.folder or args.url or args.project:
+                raise RecordError("Use --prior alone for parametric calibration, or omit --prior to audit a record tree.")
+            from .calibration import plan_error_aversive_calibration
+            return plan_error_aversive_calibration(
+                args.prior,
+                passed_tests=args.passed_tests,
+                candidate_test_power=args.test_power,
+                lambda_error=args.lambda_error,
+                test_cost_kappa=args.test_cost,
+                commit_threshold=args.commit_threshold,
+                conflict_index=args.conflict_index,
+                max_additional_tests=args.max_tests,
+            )
         store = backend(args)
+        if args.command == "calibrate":
+            from .calibration import audit_symmetric_zero_trust_record
+            return audit_symmetric_zero_trust_record(
+                store,
+                lambda_error=args.lambda_error,
+                commit_threshold=args.commit_threshold,
+                max_unconsolidated_leads=args.max_open_leads,
+            )
+        if args.command == "graph":
+            from .derivation_graph import analyze_record_graph
+            return analyze_record_graph(store, max_fan_in=args.max_fan_in)
         if args.command == "next":
             from .record_method import next_step
             if args.target:
@@ -242,6 +288,25 @@ def run(args):
             if args.save_baseline:
                 save(args.save_baseline, report["baseline"])
             return report
+        if a == "graph":
+            from .derivation_graph import analyze_record_graph
+            return analyze_record_graph(store, max_fan_in=args.max_fan_in)
+        if a == "revise":
+            from .derivation_graph import selective_revise_record
+            return selective_revise_record(
+                store,
+                args.withdrawn,
+                policy=args.policy,
+                include_intrinsic_damaged=args.include_damaged,
+            )
+        if a == "zero-trust":
+            from .calibration import audit_symmetric_zero_trust_record
+            return audit_symmetric_zero_trust_record(
+                store,
+                lambda_error=args.lambda_error,
+                commit_threshold=args.commit_threshold,
+                max_unconsolidated_leads=args.max_open_leads,
+            )
         if a == "import":
             if args.confirm:
                 if not args.plan or args.files:
@@ -271,6 +336,8 @@ def run(args):
                     store.create(identity, "Verbatim ledger entry", structured({"kind": "verbatim", "exact_text": row["exact_text"], "ledger_entry": row}), "question")
                 imported.append(identity)
             return {"imported_keys": imported}
+    except Refusal:
+        raise
     except (RecordError, OSError, ValueError, KeyError, TypeError) as exc:
         raise Refusal(str(exc), code="RESEARCH_RECORD_REFUSED") from exc
     raise Refusal("Unknown record command", code="UNKNOWN_COMMAND")

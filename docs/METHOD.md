@@ -104,7 +104,13 @@ additions belong in child notes. Equal say means an argument is considered on
 its evidence, not that agreement creates evidence.
 
 Re-derive important results independently with separate code; compare only
-after both are recorded. Declare shared inputs and limitations. Run `uriel next`
-and `uriel check-before-push` against the same record to find unfinished work
-and earlier tests before starting another lane. Exact commands and fields are
-in [Research records](RESEARCH_RECORD.md).
+after both are recorded. Declare shared inputs and limitations. Where independent
+derivations or distinct measurement channels reach the same rung, record them as
+explicit parallel `routes` so `uriel record graph` and `uriel record revise` can
+distinguish single-route fragile claims from multi-route resilient ones when an
+upstream premise changes. Apply symmetric scrutiny (`uriel record zero-trust`) to
+imported external conclusions and internal assumptions alike, and calibrate
+solid commitments (`uriel calibrate`) against asymmetric false-commitment cost.
+Run `uriel next` and `uriel check-before-push` against the same record to find
+unfinished work and earlier tests before starting another lane. Exact commands
+and fields are in [Research records](RESEARCH_RECORD.md).
