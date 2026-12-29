@@ -29,9 +29,10 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-15-intel]
         python: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
         # Python 3.9 builds are unavailable on Ubuntu 26.04 (ubuntu-latest).
-        # macOS hosted runners are capacity-constrained (queued macOS jobs are
-        # cancelled after ~18 minutes), so exercise the oldest supported Python
-        # on Intel macOS here; Ubuntu and Windows cover the full 3.9-3.14 range.
+        # GitHub's hosted macOS pool is currently serialized: a second macOS job
+        # waits past the 15-minute assignment limit and is cancelled without
+        # starting. Keep exactly one macOS job (oldest supported Python, Intel
+        # x64); Ubuntu and Windows cover the full 3.9-3.14 matrix.
         exclude:
           - os: ubuntu-latest
             python: "3.9"
@@ -135,40 +136,6 @@ jobs:
           path: ci-failure-context.txt
           if-no-files-found: error
           retention-days: 14
-
-  macos-smoke:
-    name: macOS 15 x64 / Python ${{ matrix.python }} smoke
-    # GitHub's hosted macOS arm64 queue is currently exceeding the 15-minute
-    # runner-assignment limit (jobs are cancelled without starting). Keep a
-    # single stable x64 macOS smoke interpreter instead of queuing arm64.
-    runs-on: macos-15-intel
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ["3.12"]
-
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
-        with:
-          python-version: ${{ matrix.python }}
-          architecture: arm64
-
-      - name: Install and test macOS path
-        run: |
-          python -VV
-          python -c "import platform, struct; print(platform.platform()); print(platform.machine()); assert struct.calcsize('P') * 8 == 64"
-          python -m pip install --upgrade pip "setuptools>=77" wheel
-          python -m pip install --no-deps --no-build-isolation .
-          python -m pip check
-          python -m unittest discover -s tests -v
-          python scripts/privacy_sweep.py
-          python scripts/build_portable.py
-          python dist/uriel.pyz --version
 
   package:
     name: Build and verify release artifacts
