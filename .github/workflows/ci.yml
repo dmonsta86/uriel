@@ -26,26 +26,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-15-intel]
+        # GitHub's hosted macOS runners are currently unavailable/saturated:
+        # every macOS job sits queued past the 15-minute assignment limit and is
+        # cancelled without starting. Keep the Linux + Windows 3.9-3.14 matrix;
+        # re-add macOS when the hosted macOS pool recovers.
+        os: [ubuntu-latest, windows-latest]
         python: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
         # Python 3.9 builds are unavailable on Ubuntu 26.04 (ubuntu-latest).
-        # GitHub's hosted macOS pool is currently serialized: a second macOS job
-        # waits past the 15-minute assignment limit and is cancelled without
-        # starting. Keep exactly one macOS job (oldest supported Python, Intel
-        # x64); Ubuntu and Windows cover the full 3.9-3.14 matrix.
         exclude:
           - os: ubuntu-latest
             python: "3.9"
-          - os: macos-15-intel
-            python: "3.10"
-          - os: macos-15-intel
-            python: "3.11"
-          - os: macos-15-intel
-            python: "3.12"
-          - os: macos-15-intel
-            python: "3.13"
-          - os: macos-15-intel
-            python: "3.14"
         include:
           - os: ubuntu-24.04
             python: "3.9"
