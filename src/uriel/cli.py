@@ -703,7 +703,13 @@ def parser() -> argparse.ArgumentParser:
     verbatim_remove_ledger.add_argument("--confirm", action="store_true")
 
     next_cmd = commands.add_parser("next", help="show the single next research step from idea to submission (read-only)")
-    _root_argument(next_cmd)
+    next_location = next_cmd.add_mutually_exclusive_group()
+    next_location.add_argument("--root", default=None, help="Legacy project root (default: .)")
+    next_location.add_argument("--folder", default=None, help="Markdown research-record directory")
+    next_location.add_argument("--url", default=None, help="Explicitly selected Trilium ETAPI URL")
+    next_cmd.add_argument("--project", default=None, help="Stable project key for Trilium")
+    next_cmd.add_argument("--parent", default="root", help="Trilium parent note ID")
+    next_cmd.set_defaults(remote=False)
     next_cmd.add_argument(
         "--target",
         choices=NEXT_TARGETS,
@@ -715,6 +721,19 @@ def parser() -> argparse.ArgumentParser:
         default=None,
         help="also write a create-only, project-relative prompt file for the next assistant session",
     )
+
+    graph_cmd = commands.add_parser(
+        "graph",
+        help="analyze derivation graph, minimum-cut reserve, fan-in and workspace hygiene (read-only)",
+    )
+    graph_location = graph_cmd.add_mutually_exclusive_group()
+    graph_location.add_argument("--root", default=None, help="Uriel project root (default: .)")
+    graph_location.add_argument("--folder", default=None, help="Markdown research-record directory")
+    graph_location.add_argument("--url", default=None, help="Explicitly selected Trilium ETAPI URL")
+    graph_cmd.add_argument("--project", default=None, help="Stable project key for Trilium")
+    graph_cmd.add_argument("--parent", default="root", help="Trilium parent note ID")
+    graph_cmd.add_argument("--max-fan-in", type=int, default=10, help="Single-step conjunctive fan-in ceiling (default: 10)")
+    graph_cmd.set_defaults(remote=False)
 
     adversarial_cmd = commands.add_parser("adversarial", help="turn the hardest claim-scrutiny standard on or off for this project")
     adversarial_actions = adversarial_cmd.add_subparsers(dest="adversarial_action", required=True)
@@ -785,6 +804,14 @@ def parser() -> argparse.ArgumentParser:
     )
     _root_argument(paper_preflight)
     paper_preflight.add_argument("--manuscript", required=True, help="project-relative UTF-8 manuscript")
+    paper_preflight.add_argument("--anonymized", action="store_true", help="flag author-identifying contact, ORCID, or self-citation residue")
+    paper_preflight.add_argument("--author-term", action="append", default=[], dest="author_terms", help="exact author/institution term to flag under --anonymized; repeatable")
+    ay_group = paper_preflight.add_mutually_exclusive_group()
+    ay_group.add_argument("--check-author-year", dest="check_author_year", action="store_true", default=None, help="force bidirectional Author-Year citation concordance")
+    ay_group.add_argument("--no-author-year", dest="check_author_year", action="store_false", help="disable automatic Author-Year citation concordance")
+    paper_preflight.add_argument("--max-abstract-words", type=int, default=None, help="optional maximum word limit for the Abstract section")
+    paper_preflight.add_argument("--min-words", type=int, default=None, help="optional minimum total prose word count")
+    paper_preflight.add_argument("--max-words", type=int, default=None, help="optional maximum total prose word count")
     paper_review = paper_actions.add_parser(
         "review",
         help="review one explicit candidate without editing or granting authority",
@@ -949,8 +976,20 @@ def _print_findings(findings: Sequence[Mapping[str, Any]], limit: int = 40) -> N
 
 
 def _print_human(command: str, result: Any, args: Optional[argparse.Namespace] = None) -> None:
-    if command in ("record", "trilium", "check-before-push", "summary", "checklist"):
+    if command in ("record", "trilium", "check-before-push", "summary", "checklist", "equation", "issues", "lane"):
         print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+        return
+    if command == "next" and isinstance(result, Mapping) and result.get("schema") == "uriel.record-next.v1":
+        action = result.get("next_action")
+        if action:
+            print("Next: {0} · {1}".format(action["code"], action["subject"]))
+            print("  Why: " + action["why"])
+            print("  Do: " + action["do"])
+            print("  Where: " + str(action["location"]))
+        else:
+            print("No open method findings in the declared record.")
+        print("Open findings: " + str(len(result["method_findings"])))
+        print(result["boundary"])
         return
     if command == "next" and isinstance(result, Mapping):
         stage = result.get("stage") or {}
@@ -1643,7 +1682,7 @@ def _parse_verbatim_links(values: Sequence[str]) -> List[Dict[str, str]]:
 
 def dispatch(args: argparse.Namespace) -> Any:
     command = args.command
-    if command in ("record", "trilium", "check-before-push", "summary", "checklist"):
+    if command in ("record", "trilium", "check-before-push", "summary", "checklist", "equation", "issues", "lane", "calibrate"):
         from .record_cli import run
         return run(args)
     if command == "init":
@@ -2006,10 +2045,23 @@ def dispatch(args: argparse.Namespace) -> Any:
                 args.root, args.user, confirmed=args.confirm
             )
     if command == "next":
-        result = next_step(args.root, target=args.target)
+        if args.folder or args.url or args.project:
+            if args.root:
+                raise Refusal("Choose a record location or a legacy --root project, not both.", code="RESEARCH_RECORD_REFUSED")
+            from .record_cli import run
+            return run(args)
+        result = next_step(args.root or ".", target=args.target)
         if args.prompt:
-            result.update(write_next_prompt(args.root, result, args.prompt))
+            result.update(write_next_prompt(args.root or ".", result, args.prompt))
         return result
+    if command == "graph":
+        if args.folder or args.url or args.project:
+            if args.root:
+                raise Refusal("Choose a record location or a legacy --root project, not both.", code="RESEARCH_RECORD_REFUSED")
+            from .record_cli import run
+            return run(args)
+        from .derivation_graph import analyze_project_graph
+        return analyze_project_graph(args.root or ".", max_fan_in=args.max_fan_in)
     if command == "adversarial":
         if args.adversarial_action == "on":
             return set_assurance_mode(args.root, enabled=True)
@@ -2060,7 +2112,16 @@ def dispatch(args: argparse.Namespace) -> Any:
             return refresh_datapoint(args.root, args.datapoint_id, confirm_change=args.confirm_change)
     if command == "paper":
         if args.paper_action == "preflight":
-            return preflight_paper(args.root, args.manuscript)
+            return preflight_paper(
+                args.root,
+                args.manuscript,
+                anonymized=args.anonymized,
+                author_terms=args.author_terms,
+                check_author_year=args.check_author_year,
+                max_abstract_words=args.max_abstract_words,
+                min_words=args.min_words,
+                max_words=args.max_words,
+            )
         if args.paper_action == "review":
             return review_paper(
                 args.root,

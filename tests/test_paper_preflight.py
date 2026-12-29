@@ -130,6 +130,62 @@ class PaperPreflightTests(unittest.TestCase):
             with self.subTest(path=path), self.assertRaises(Refusal):
                 preflight_paper(self.project, path)
 
+    def test_author_year_bidirectional_concordance_handles_narrative_and_parenthetical(self) -> None:
+        clean_apa = (
+            "# Abstract\n\n"
+            "Beattie, Smilenova, Krishnaratne, and Mazzuca (2020) reported the baseline pattern (Holloway et al., 2021; Smith & Lee, 2022a).\n\n"
+            "# References\n\n"
+            "Beattie, T., Smilenova, B., Krishnaratne, S., & Mazzuca, A. (2020). Baseline cohort study.\n"
+            "Holloway, I. W., et al. (2021). Community survey analysis.\n"
+            "Smith, J., & Lee, K. (2022a). Replication protocol.\n"
+        )
+        rep_clean = analyze_text(clean_apa)
+        self.assertEqual("NO_DETERMINISTIC_LEADS", rep_clean["status"])
+        self.assertEqual(3, rep_clean["summary"]["explicit_author_year_reference_count"])
+
+        mismatched = (
+            "# Results\n\n"
+            "Ghost and Phantom (2024) claimed an unreferenced result (Smith & Lee, 2022a).\n\n"
+            "# References\n\n"
+            "Smith, J., & Lee, K. (2022a). Replication protocol.\n"
+            "Unused, R. (2019). An entry never cited in the body.\n"
+        )
+        rep_mis = analyze_text(mismatched)
+        kinds = {row["check_id"] for row in rep_mis["findings"]}
+        self.assertIn("UNMATCHED_AUTHOR_YEAR_CITATION", kinds)
+        self.assertIn("UNCITED_BIBLIOGRAPHY_ENTRY", kinds)
+
+        rep_disabled = analyze_text(mismatched, check_author_year=False)
+        self.assertEqual([], rep_disabled["findings"])
+
+    def test_anonymization_word_budgets_footnote_space_and_encoding_damage(self) -> None:
+        text = (
+            "# Abstract\n\n"
+            + ("word " * 30).strip() + "\n\n"
+            "# Introduction\n\n"
+            "In our previous paper we reported the 1870 .² baseline.\n"
+            "Contact author@example.edu or https://orcid.org/0000-0002-1825-0097 at Acme Lab.\n"
+            "Damaged UTF-8 mojibake â€” and replacement \ufffd character.\n"
+        )
+        report = analyze_text(
+            text,
+            anonymized=True,
+            author_terms=["Acme Lab"],
+            max_abstract_words=20,
+            min_words=200,
+        )
+        kinds = {row["check_id"] for row in report["findings"]}
+        self.assertTrue({
+            "ABSTRACT_WORD_LIMIT_EXCEEDED",
+            "MANUSCRIPT_WORD_BUDGET_MISMATCH",
+            "STRAY_SPACE_BEFORE_FOOTNOTE",
+            "ANONYMIZATION_SELF_CITATION_LEAK",
+            "ANONYMIZATION_CONTACT_LEAK",
+            "ANONYMIZATION_ORCID_LEAK",
+            "ANONYMIZATION_AUTHOR_TERM",
+            "ENCODING_DAMAGE_RESIDUE",
+        } <= kinds)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -20,11 +20,15 @@ class MockETAPI(BaseHTTPRequestHandler):
         pass
 
     def send(self, value=None, status=200, binary=False):
+        payload = b"" if value is None else (value if binary else json.dumps(value).encode("utf-8"))
+        self.close_connection = True
         self.send_response(status)
         self.send_header("Content-Type", "application/octet-stream" if binary else "application/json")
+        self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Connection", "close")
         self.end_headers()
-        if value is not None:
-            self.wfile.write(value if binary else json.dumps(value).encode("utf-8"))
+        if payload:
+            self.wfile.write(payload)
 
     def handle_request(self):
         if self.headers.get("Authorization") != "synthetic-test-token":

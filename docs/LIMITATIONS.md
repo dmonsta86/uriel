@@ -4,6 +4,17 @@
 
 The folder workflow is beta and Trilium is experimental (mock-tested, no live-server validation). ETAPI has no atomic compare-and-swap; live rewrites default to proposals. An explicitly exclusive edit window is needed for guarded direct writes. Records and checklists cannot independently establish scientific validity, timing of data access, evidentiary truth, manuscript completeness or genuine human approval. Lexical duplicate search has false positives and misses synonyms without aliases. See [Research records](RESEARCH_RECORD.md).
 
+The optional [research method](METHOD.md) records scoped judgments and checks
+their declared fields and links. A `solid` verdict means that the recorded
+attacks have been addressed within a stated scope; Uriel cannot determine
+whether every relevant attack was tried. The equation handbook checks that
+words and formulas are paired, not that they are equivalent or scientifically
+correct. Timeline compatibility, causal direction, processing completeness,
+and the adequacy of a deciding experiment still require inspection. A named
+coordinator or two separate code paths are recorded assertions, not identity
+authentication or proof of genuine independence. Method findings grant no
+Gate, Data Readiness, publication, or Blessing authority.
+
 
 Uriel can make a research record harder to overstate and easier to verify. It cannot mechanize scientific truth.
 

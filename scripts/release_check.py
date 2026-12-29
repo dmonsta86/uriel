@@ -386,9 +386,16 @@ def execute(args: argparse.Namespace, root: Path, report: Path) -> int:
             checkpoint(report, log, "FAILED")
             raise SystemExit(message)
 
+        import importlib.util
+
+        host_has_pip = importlib.util.find_spec("pip") is not None
         with tempfile.TemporaryDirectory(prefix="uriel-release-venv-") as temporary:
             virtual_environment = Path(temporary) / "venv"
-            checked([sys.executable, "-m", "venv", "--without-pip", str(virtual_environment)], multiplier=2)
+            venv_cmd = [sys.executable, "-m", "venv"]
+            if host_has_pip:
+                venv_cmd.append("--without-pip")
+            venv_cmd.append(str(virtual_environment))
+            checked(venv_cmd, multiplier=2)
             if os.name == "nt":
                 python = virtual_environment / "Scripts" / "python.exe"
                 executable = virtual_environment / "Scripts" / "uriel.exe"
@@ -397,13 +404,14 @@ def execute(args: argparse.Namespace, root: Path, report: Path) -> int:
                 executable = virtual_environment / "bin" / "uriel"
             clean_environment = os.environ.copy()
             clean_environment.pop("PYTHONPATH", None)
+            pip_prefix = (
+                [sys.executable, "-m", "pip", "--python", str(python)]
+                if host_has_pip
+                else [str(python), "-m", "pip"]
+            )
             checked(
                 [
-                    sys.executable,
-                    "-m",
-                    "pip",
-                    "--python",
-                    str(python),
+                    *pip_prefix,
                     "install",
                     "--no-deps",
                     "--no-index",
@@ -413,7 +421,7 @@ def execute(args: argparse.Namespace, root: Path, report: Path) -> int:
             )
             checked([str(python), "-m", "uriel", "--version"], env=clean_environment)
             checked([str(executable), "--version"], env=clean_environment)
-            checked([sys.executable, "-m", "pip", "--python", str(python), "check"], env=clean_environment)
+            checked([*pip_prefix, "check"], env=clean_environment)
             schema_check = (
                 "import importlib.resources as r; "
                 "from uriel.data_contracts import DATA_SCHEMA_FILES; "
@@ -429,7 +437,16 @@ def execute(args: argparse.Namespace, root: Path, report: Path) -> int:
                 "'uriel.paper_review.v1.schema.json','uriel.paper.v1.schema.json',"
                 "'uriel.datapoints.v1.schema.json','uriel.references.v1.schema.json',"
                 "'uriel.paper_check.v1.schema.json','uriel.paper_build.v1.schema.json',"
-                "'uriel.plan_lock.v1.schema.json','uriel.next_step.v1.schema.json'} "
+                "'uriel.plan_lock.v1.schema.json','uriel.next_step.v1.schema.json',"
+                "'uriel.record_layout.v1.schema.json','uriel.record_equation.v1.schema.json',"
+                "'uriel.record-datapoint.v1.schema.json','uriel.record-causal-link.v1.schema.json',"
+                "'uriel.record-verdict.v1.schema.json','uriel.record-issue.v1.schema.json',"
+                "'uriel.record-issue-event.v1.schema.json','uriel.lane-patch.v1.schema.json',"
+                "'uriel.record-coordination.v1.schema.json','uriel.record-lane.v1.schema.json',"
+                "'uriel.record-derivation.v1.schema.json','uriel.record-crosscheck.v1.schema.json',"
+                "'uriel.record-lane-note.v1.schema.json','uriel.record-lane-merge.v1.schema.json',"
+                "'uriel.derivation_graph.v1.schema.json','uriel.selective_revision.v1.schema.json',"
+                "'uriel.calibration_report.v1.schema.json','uriel.zero_trust_audit.v1.schema.json'} "
                 "| set(DATA_SCHEMA_FILES.values()); "
                 "actual={x.name for x in p.iterdir() if x.name.endswith('.json')}; "
                 "assert required <= actual, sorted(required-actual); print('packaged schemas: PASS')"
@@ -478,6 +495,10 @@ def execute(args: argparse.Namespace, root: Path, report: Path) -> int:
                     "--executable",
                     str(executable),
                 ],
+                env=clean_environment,
+            )
+            checked(
+                [str(python), "scripts/smoke_installed_method.py", "--executable", str(executable)],
                 env=clean_environment,
             )
 

@@ -65,6 +65,8 @@ uriel summary --for-successors --folder research-record
 
 Prepare the JSON files using the [record fields](docs/RESEARCH_RECORD.md), and substitute the mid-before receipt key for CHECKLIST_KEY. A frozen prediction includes a published control, expected effect size and criteria. A null closes a hypothesis only under the recorded sensitivity and audit conditions; otherwise it is a limit or remains untested. The checklists record missing items and where to fix them. Manual confirmations must identify the reviewer and evidence. See [worked example and record fields](docs/RESEARCH_RECORD.md).
 
+The [research method](docs/METHOD.md) breaks a question into independently checked parts: label observations, inferences and assumptions; retain failed forms and clean negatives; and close issues only with a scoped verdict. Optional timeline-and-actor notes keep versioned equations beside their uses. Independent voices can propose additions to one main record while preserving the author's text. `uriel next --folder research-record` and `uriel check-before-push` surface unfinished issues, weak verdicts and incomplete equation pairs; see the [command and field reference](docs/RESEARCH_RECORD.md).
+
 ## 5. Prepare a manuscript
 
 ```sh

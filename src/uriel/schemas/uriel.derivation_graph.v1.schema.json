@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dmonsta86/uriel/schemas/uriel.derivation_graph.v1.schema.json",
+  "title": "Uriel derivation graph and reserve report",
+  "description": "Read-only multi-route derivation DAG, minimum-cut single-point-of-failure reserve, percolation reference, relational fan-in check, and Dual-Shield workspace hygiene report. Advisory only; grants no scientific, Gate, or publication authority.",
+  "type": "object",
+  "required": [
+    "schema",
+    "status",
+    "summary",
+    "terminal_reserve",
+    "dual_shield_hygiene",
+    "percolation_reference",
+    "findings",
+    "boundaries",
+    "report_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "uriel.derivation_graph.v1"
+    },
+    "status": {
+      "enum": [
+        "CLEAN",
+        "REVIEW_RECOMMENDED",
+        "ACTION_REQUIRED"
+      ]
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "project_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "total_nodes",
+        "leaf_count",
+        "terminal_count",
+        "multi_route_resilient_terminals",
+        "single_route_fragile_terminals",
+        "ungrounded_terminals",
+        "cycle_count",
+        "high_fan_in_count",
+        "unverified_receipt_count",
+        "shield1_plaque_candidate_count",
+        "shield2_protected_hub_count",
+        "max_fan_in_ceiling"
+      ]
+    },
+    "terminal_reserve": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "intact_route_multiplicity",
+          "grounded_leaf_count",
+          "minimum_cut_size",
+          "single_points_of_failure",
+          "resilience_class"
+        ]
+      }
+    },
+    "dual_shield_hygiene": {
+      "type": "object",
+      "required": [
+        "shield1_plaque_candidates",
+        "shield2_protected_hubs"
+      ]
+    },
+    "percolation_reference": {
+      "type": "object"
+    },
+    "findings": {
+      "type": "array"
+    },
+    "boundaries": {
+      "type": "object",
+      "required": [
+        "advisory_only",
+        "scientific_truth_decided",
+        "gate_authority",
+        "writes"
+      ]
+    },
+    "report_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "additionalProperties": false
+}

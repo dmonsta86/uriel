@@ -1,0 +1,267 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dmonsta86/uriel/schemas/uriel.record-datapoint.v1.schema.json",
+  "title": "Uriel research datapoint record",
+  "description": "A scoped datapoint with exact source provenance and processing steps. Numeric values must be finite JSON numbers; booleans are not measurements. The runtime recomputes hashes, detectability and clean-negative status; this schema does not establish truth.",
+  "type": "object",
+  "required": [
+    "schema",
+    "kind",
+    "bindings",
+    "record_sha256",
+    "statement",
+    "tag",
+    "source_kind",
+    "source",
+    "source_sha256",
+    "locator",
+    "processing",
+    "value",
+    "unit",
+    "uncertainty",
+    "null",
+    "clean_negative"
+  ],
+  "properties": {
+    "schema": {
+      "const": "uriel.record-datapoint.v1"
+    },
+    "kind": {
+      "const": "datapoint"
+    },
+    "bindings": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "record_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "stage": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+    },
+    "actor": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+    },
+    "equations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,47}\\.[a-z][a-z0-9_-]{0,47}\\.v[1-9][0-9]{0,5}$"
+      }
+    },
+    "statement": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "tag": {
+      "enum": [
+        "observed",
+        "inferred",
+        "assumed"
+      ]
+    },
+    "source_kind": {
+      "enum": [
+        "raw",
+        "reported",
+        "conclusion"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+    },
+    "source_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "locator": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "processing": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      },
+      "uniqueItems": true
+    },
+    "value": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      ]
+    },
+    "unit": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "uncertainty": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "null": {
+      "type": "boolean"
+    },
+    "clean_negative": {
+      "type": "boolean"
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "predicted_size": {
+      "type": "number"
+    },
+    "sensitivity": {
+      "type": "number",
+      "minimum": 0
+    },
+    "sensitivity_basis": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "could_detect": {
+      "type": "boolean"
+    },
+    "next_mechanism": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "result": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+    }
+  },
+  "additionalProperties": true,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "source_kind": {
+            "const": "conclusion"
+          }
+        },
+        "required": [
+          "source_kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "tag": {
+            "enum": [
+              "inferred",
+              "assumed"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "null": {
+            "const": true
+          }
+        },
+        "required": [
+          "null"
+        ]
+      },
+      "then": {
+        "required": [
+          "scope",
+          "predicted_size",
+          "sensitivity",
+          "sensitivity_basis",
+          "could_detect",
+          "next_mechanism"
+        ],
+        "properties": {
+          "value": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "null": {
+            "const": false
+          }
+        },
+        "required": [
+          "null"
+        ]
+      },
+      "then": {
+        "properties": {
+          "clean_negative": {
+            "const": false
+          }
+        },
+        "not": {
+          "required": [
+            "could_detect"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "clean_negative": {
+            "const": true
+          }
+        },
+        "required": [
+          "clean_negative"
+        ]
+      },
+      "then": {
+        "required": [
+          "result"
+        ],
+        "properties": {
+          "null": {
+            "const": true
+          },
+          "could_detect": {
+            "const": true
+          }
+        }
+      }
+    }
+  ]
+}

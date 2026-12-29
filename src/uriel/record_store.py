@@ -90,9 +90,12 @@ def signature(note):
 
 
 class Folder:
-    def __init__(self, root):
+    def __init__(self, root, create=True):
         self.root = Path(root).resolve()
-        self.root.mkdir(parents=True, exist_ok=True)
+        if create:
+            self.root.mkdir(parents=True, exist_ok=True)
+        elif not self.root.is_dir():
+            raise RecordError("Research-record folder does not exist.")
 
     def list(self):
         result = {}
@@ -138,10 +141,17 @@ class Folder:
         else:
             if not self.get(parent):
                 raise RecordError("Missing parent: " + parent)
-            directory = self.root / (parent if parent != "project" else "")
-        directory.mkdir(exist_ok=True)
+            if parent == "project":
+                directory = self.root
+            elif parent in SECTIONS:
+                directory = self.root / parent
+            else:
+                # Keep older section paths while allowing dynamic note trees.
+                # A child directory follows its parent's current physical path.
+                directory = (self.root / self.get(parent)["locator"]).parent / key(parent)
         if self.root != directory.resolve() and self.root not in directory.resolve().parents:
             raise RecordError("Parent escapes folder.")
+        directory.mkdir(parents=True, exist_ok=True)
         path = directory / (key(identity) + ".md")
         with path.open("xb") as stream:
             stream.write((note_text(identity, title, body) if content is None else validate_content(identity, content)).encode("utf-8"))
@@ -221,7 +231,7 @@ class Trilium:
         self.exclusive_write = exclusive_write
 
     def request(self, method, path, value=None, raw=None, mime="text/plain", missing=False):
-        headers = {"Authorization": self.token}
+        headers = {"Authorization": self.token, "Connection": "close"}
         if value is not None:
             raw = canonical(value).encode("utf-8")
             mime = "application/json"
