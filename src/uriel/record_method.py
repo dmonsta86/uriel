@@ -228,6 +228,24 @@ def _verdict(store, row, bindings):
         raise RecordError("A logical rung cannot depend on a weak verdict.")
     for dependency in row["depends_on"]:
         assert_current_verdict(store, dependency)
+    if "routes" in row:
+        from .derivation_graph import validate_declared_routes
+        routes = validate_declared_routes(row["routes"], allow_key_fn=key)
+        for route in routes:
+            referenced = _references(
+                store,
+                route,
+                bindings,
+                ("source", "datapoint", "result", "verdict", "conclusion", "crosscheck", "derivation"),
+            )
+            for item_key, item_row in zip(route, referenced):
+                if item_row.get("kind") == "verdict":
+                    if item_row.get("verdict") not in FINAL_VERDICTS:
+                        raise RecordError("A derivation route cannot depend on a weak verdict.")
+                    assert_current_verdict(store, item_key)
+                if row.get("supersedes") and item_key == row.get("supersedes"):
+                    raise RecordError("A replacement cannot depend on the verdict it supersedes.")
+        row["routes"] = routes
     row.setdefault("wrong_as_built", False)
     row.setdefault("whole_issue_closed", False)
     if not isinstance(row["wrong_as_built"], bool) or not isinstance(row["whole_issue_closed"], bool):

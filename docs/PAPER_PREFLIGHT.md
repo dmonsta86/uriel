@@ -4,7 +4,7 @@
 
 This experimental, read-only command finds defined manuscript production issues before spending reviewer time. It needs an initialized Uriel project, one explicitly selected project-local UTF-8 manuscript, and no network, account or model. The output binds the exact manuscript and project bytes.
 
-Checks include leaked tool citations and chat/process text, explicit unfinished placeholders, repeated prose, strong certainty phrases needing support, and selected explicit citation, label, figure and table inconsistencies. Findings identify the triggering line and excerpt. A technical word, passive voice, long sentence or use of AI is not itself a defect. Legitimate quotations or methods examples can trigger a lead and must be judged in context.
+Checks include leaked tool citations and chat/process text, explicit unfinished placeholders, encoding damage and stray footnote spacing, repeated prose, strong certainty phrases needing support, bidirectional Author-Year and keyed/numeric citation concordance when an explicit local `References` section is present, optional double-blind anonymization checks (`--anonymized`, `--author-term`), and optional abstract or total prose word budgets (`--max-abstract-words`, `--min-words`, `--max-words`). Findings identify the triggering line and excerpt. A technical word, passive voice, long sentence or use of AI is not itself a defect. Legitimate quotations or methods examples can trigger a lead and must be judged in context.
 
 ## Contract
 

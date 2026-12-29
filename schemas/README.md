@@ -59,7 +59,13 @@ Research-method contracts extend the existing note tree:
 - `uriel.record-derivation.v1` and `uriel.record-crosscheck.v1`: separately
   recorded code/results and their later comparison; and
 - `uriel.lane-patch.v1`, `uriel.record-lane-note.v1`, and
-  `uriel.record-lane-merge.v1`: reviewable additions and their application receipt.
+  `uriel.record-lane-merge.v1`: reviewable additions and their application receipt;
+- `uriel.derivation_graph.v1` and `uriel.selective_revision.v1`: multi-route
+  derivation DAG reserve, single-point-of-failure cuts, fan-in ceilings,
+  workspace hygiene, and oracle-free selective belief revision; and
+- `uriel.calibration_report.v1` and `uriel.zero_trust_audit.v1`: asymmetric-loss
+  commitment calibration and symmetric scrutiny of imported conclusions and
+  internal assumptions.
 
 See [Research records](../docs/RESEARCH_RECORD.md) for input fields and
 commands. Schemas assist editors; runtime checks also validate current

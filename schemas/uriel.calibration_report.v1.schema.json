@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dmonsta86/uriel/schemas/uriel.calibration_report.v1.schema.json",
+  "title": "Uriel error-aversive commitment calibration report",
+  "description": "Asymmetric quadratic proper-scoring commitment c*, conflict-adjusted threshold lift, and utility-optimal adversarial test stopping report. Advisory calculation over supplied parameters; grants no scientific or Gate authority.",
+  "type": "object",
+  "required": [
+    "schema",
+    "parameters",
+    "current",
+    "recommendation",
+    "trajectory",
+    "boundaries",
+    "report_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "uriel.calibration_report.v1"
+    },
+    "parameters": {
+      "type": "object",
+      "required": [
+        "prior_p0",
+        "passed_test_count",
+        "candidate_test_power",
+        "lambda_error",
+        "test_cost_kappa",
+        "base_commit_threshold",
+        "conflict_index"
+      ]
+    },
+    "current": {
+      "type": "object",
+      "required": [
+        "posterior_reliability",
+        "optimal_commitment",
+        "required_commitment_threshold",
+        "required_posterior_reliability",
+        "expected_utility"
+      ]
+    },
+    "recommendation": {
+      "type": "object",
+      "required": [
+        "decision",
+        "utility_optimal_additional_tests",
+        "tests_needed_for_threshold"
+      ],
+      "properties": {
+        "decision": {
+          "enum": [
+            "COMMIT_CALIBRATED",
+            "GATHER_ADVERSARIAL_EVIDENCE",
+            "ABSTAIN_OR_NARROW_SCOPE"
+          ]
+        }
+      }
+    },
+    "trajectory": {
+      "type": "array"
+    },
+    "boundaries": {
+      "type": "object",
+      "required": [
+        "advisory_only",
+        "scientific_truth_decided",
+        "gate_authority"
+      ]
+    },
+    "report_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "additionalProperties": false
+}

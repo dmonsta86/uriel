@@ -1,13 +1,13 @@
 {
   "schema": "uriel.capability_inventory.v1",
   "source": "src/uriel/capability_status.py",
-  "source_fingerprint": "08a078dd281e9f487e1ec11f90b1e857002a797adae0f68fc6f4e8a124421a94",
+  "source_fingerprint": "fbe66001f3287342154e660f2b1b8abcbc663a2af20c6bf53829a2be935f827b",
   "capabilities": [
     {
       "id": "CAP-RECORD-001",
       "name": "Markdown research record and checklists",
       "status": "BETA",
-      "entry_point": "uriel record / checklist / check-before-push / summary",
+      "entry_point": "uriel record / checklist / check-before-push / summary / issues / equation / lane / graph / calibrate",
       "platforms": [
         "Windows",
         "macOS",
@@ -17,12 +17,26 @@
         "src/uriel/record_store.py",
         "src/uriel/research_record.py",
         "src/uriel/record_transfer.py",
+        "src/uriel/record_method.py",
+        "src/uriel/record_equations.py",
+        "src/uriel/record_issues.py",
+        "src/uriel/record_layout.py",
+        "src/uriel/record_lanes.py",
+        "src/uriel/derivation_graph.py",
+        "src/uriel/calibration.py",
         "src/uriel/record_cli.py"
       ],
       "verification": [
-        "tests/test_research_record.py"
+        "tests/test_research_record.py",
+        "tests/test_record_method.py",
+        "tests/test_record_equations.py",
+        "tests/test_record_layout.py",
+        "tests/test_record_lanes.py",
+        "tests/test_derivation_graph.py",
+        "tests/test_calibration.py",
+        "scripts/smoke_installed_method.py"
       ],
-      "notes": "Verbatim question, revision checks, source hashes, frozen predictions, recorded negative-result audits, exclusive initial task assignment, and checklist receipts. Human evidence assertions require independent review."
+      "notes": "Verbatim question, revision checks, source hashes, frozen predictions, recorded negative-result audits, timeline/actor layouts, articulated versioned equations, scoped verdicts, open-issue histories, multi-lane proposals, multi-route derivation-graph reserve and selective belief revision, symmetric zero-trust audits, and checklist receipts. Human evidence assertions require independent review."
     },
     {
       "id": "CAP-TRILIUM-001",
@@ -60,7 +74,7 @@
       "verification": [
         "tests/test_paper_preflight.py"
       ],
-      "notes": "Read-only bounded text checks for process residue, placeholders, repetition and selected explicit reference consistency. Line-localized advisory findings; no authorship detection, semantic source validation, network, model calls, manuscript writes or upstream authority."
+      "notes": "Read-only bounded text checks for process residue, placeholders, encoding damage, stray footnote spacing, repetition, bidirectional Author-Year and keyed/numeric citation concordance, optional double-blind anonymization residue, and optional abstract/manuscript word budgets. Line-localized advisory findings; no authorship detection, semantic source validation, network, model calls, manuscript writes or upstream authority."
     },
     {
       "id": "CAP-CORE-001",

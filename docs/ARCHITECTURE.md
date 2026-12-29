@@ -44,6 +44,8 @@ TRUSTED / DETERMINISTIC
   plan_lock.py    content-addressed, ledger-ordered analysis-plan locks
   paper_builder.py  manuscript directory checks, deterministic build and receipt
   research_protocol.py  read-only seven-stage next-action driver (`uriel next`)
+  derivation_graph.py  multi-route derivation DAGs, minimum-cut reserve and selective revision
+  calibration.py  asymmetric-loss commitment calibration and symmetric zero-trust audits
   schema.py     structural and reference validation
   audit.py      declared-policy evaluation
   blessing.py   content-addressed package and verifier

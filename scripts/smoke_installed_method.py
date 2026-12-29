@@ -104,6 +104,20 @@ def main():
         invoke(["lane", "apply", str(patch_path), "--coordinator", "other"], expected=2)
         assert invoke(["lane", "apply", str(patch_path), "--coordinator", "coordinator"])["status"] == "applied"
         assert invoke(["lane", "apply", str(patch_path), "--coordinator", "coordinator"])["status"] == "already applied"
+        graph_report = invoke(["record", "graph"])
+        assert graph_report["schema"] == "uriel.derivation_graph.v1"
+        revise_report = invoke(["record", "revise", "--withdraw", "raw"])
+        assert revise_report["schema"] == "uriel.selective_revision.v1"
+        assert "bounded-verdict" in revise_report["surviving_invalidated"]
+        zt_report = invoke(["record", "zero-trust"])
+        assert zt_report["schema"] == "uriel.zero_trust_audit.v1"
+        cal_run = subprocess.run(
+            [str(executable), "--json", "calibrate", "--prior", "0.70", "--passed-tests", "2"],
+            capture_output=True, text=True, timeout=60,
+        )
+        assert cal_run.returncode == 0
+        commands += 1
+        assert json.loads(cal_run.stdout)["result"]["schema"] == "uriel.calibration_report.v1"
         assert invoke(["record", "read", "question"])["content"] == exact
         assert invoke(["record", "verify"])["verified"]
     print("installed research method smoke: PASS ({0} commands)".format(commands))

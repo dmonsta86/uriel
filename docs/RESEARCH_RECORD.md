@@ -299,6 +299,34 @@ list is a completeness result, not scientific validation. Both commands read
 the same authoritative tree; add `--url` and `--project` for Trilium. Existing
 `uriel next --root PROJECT` continues to drive the legacy project protocol.
 
+### Multi-route derivation reserve, selective revision, and symmetric zero-trust
+
+Claims and verdicts may optionally declare `routes` (`[["premise-a"], ["premise-b", "premise-c"]]`)
+when independent evidence paths support the same conclusion. Use the read-only
+graph, revision, and calibration commands against either backend:
+
+```sh
+uriel record graph --folder research-record
+uriel record revise --folder research-record --withdraw premise-a --policy both
+uriel record zero-trust --folder research-record --lambda-error 3.5
+uriel calibrate --prior 0.70 --passed-tests 2 --lambda-error 3.5 --conflict-index 0.3
+```
+
+- `record graph` (or top-level `uriel graph`) computes route multiplicity,
+  minimum-cut single-point-of-failure premises, closed-form two-round
+  percolation reserve, single-step conjunctive fan-in warnings above `--max-fan-in`,
+  leaf byte-receipt verification, and Dual-Shield workspace hygiene (orphaned or
+  superseded records versus shared structural hubs).
+- `record revise` propagates one or more premise withdrawals without consulting
+  an external truth oracle: `strict` certifies invalidation only when every
+  declared route hits a proven-broken premise, while `surviving` retains a node
+  as `REROUTED` whenever at least one complete verified route survives.
+- `record zero-trust` and `calibrate` evaluate asymmetric-loss commitment
+  $c^*(p_n, \lambda) = p_n / [p_n + \lambda(1 - p_n)]$, prior-conflict threshold
+  lift, symmetric scrutiny of imported external conclusions alongside internal
+  `assumed` premises, and lead-consolidation balance. These calculations are
+  structural and advisory; they decide neither scientific truth nor Gate status.
+
 ## Compatibility and status
 
 The existing Uriel workspace, data ingress, integrity gates, paper builder, plan lock, statistics lint, rival-model scrutiny, adversarial mode, and attestation commands remain available as optional tools. Their project format is separate; the research record does not automatically convert legacy files except for explicit import and the consented ledger copy.

@@ -91,6 +91,9 @@ def add_record(store, identity, row):
         row = dict(row, tag=record_method.claim_tag(row))
         if not isinstance(row.get("evidence", []), list) or any(not isinstance(v, str) for v in row.get("evidence", [])):
             raise RecordError("Claim evidence must be a list of record keys.")
+        if "routes" in row:
+            from .derivation_graph import validate_declared_routes
+            row["routes"] = validate_declared_routes(row["routes"], allow_key_fn=key)
     elif kind == "source":
         required(row, "provenance", "sha256")
         if not isinstance(row.get("original_text"), str) or row.get("attachment") or digest(row["original_text"]) != row["sha256"]:

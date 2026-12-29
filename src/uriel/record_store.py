@@ -231,7 +231,7 @@ class Trilium:
         self.exclusive_write = exclusive_write
 
     def request(self, method, path, value=None, raw=None, mime="text/plain", missing=False):
-        headers = {"Authorization": self.token}
+        headers = {"Authorization": self.token, "Connection": "close"}
         if value is not None:
             raw = canonical(value).encode("utf-8")
             mime = "application/json"
