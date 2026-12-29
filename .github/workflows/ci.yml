@@ -136,11 +136,12 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  macos-arm64-smoke:
-    name: macOS arm64 / Python ${{ matrix.python }}
-    # Pin stable Apple Silicon (macos-15 arm64); macos-26-arm64 queues can time out at 15m without assigning a runner.
-    # Keep a single arm64 smoke interpreter so the macOS queue stays under the 15-minute assignment limit.
-    runs-on: macos-15
+  macos-smoke:
+    name: macOS 15 x64 / Python ${{ matrix.python }} smoke
+    # GitHub's hosted macOS arm64 queue is currently exceeding the 15-minute
+    # runner-assignment limit (jobs are cancelled without starting). Keep a
+    # single stable x64 macOS smoke interpreter instead of queuing arm64.
+    runs-on: macos-15-intel
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -157,7 +158,7 @@ jobs:
           python-version: ${{ matrix.python }}
           architecture: arm64
 
-      - name: Install and test Apple Silicon path
+      - name: Install and test macOS path
         run: |
           python -VV
           python -c "import platform, struct; print(platform.platform()); print(platform.machine()); assert struct.calcsize('P') * 8 == 64"
