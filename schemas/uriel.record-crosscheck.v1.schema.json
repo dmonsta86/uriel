@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dmonsta86/uriel/schemas/uriel.record-crosscheck.v1.schema.json",
+  "title": "Uriel comparison after separate derivations",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "derivations",
+    "target",
+    "outcome",
+    "comparison",
+    "compared_by",
+    "scope",
+    "compared_at",
+    "independence_status",
+    "bindings",
+    "record_sha256"
+  ],
+  "properties": {
+    "kind": {
+      "const": "crosscheck"
+    },
+    "derivations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+      },
+      "minItems": 2,
+      "uniqueItems": true,
+      "maxItems": 16
+    },
+    "target": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+    },
+    "outcome": {
+      "enum": [
+        "agree",
+        "disagree",
+        "inconclusive"
+      ]
+    },
+    "comparison": {
+      "type": "string",
+      "minLength": 1
+    },
+    "compared_by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "compared_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "independence_status": {
+      "const": "declared"
+    },
+    "bindings": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,95}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "record_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

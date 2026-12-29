@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dmonsta86/uriel/schemas/uriel.selective_revision.v1.schema.json",
+  "title": "Uriel oracle-free selective belief revision report",
+  "description": "Read-only downstream propagation of premise withdrawals across declared derivation routes under strict certification and surviving-route falsification rules. Advisory only; writes nothing.",
+  "type": "object",
+  "required": [
+    "schema",
+    "policy",
+    "withdrawn",
+    "unknown_withdrawn",
+    "seed_broken",
+    "summary",
+    "strict_invalidated",
+    "surviving_invalidated",
+    "rerouted_via_backup",
+    "retained",
+    "ungrounded_or_unverified",
+    "nodes",
+    "boundaries",
+    "report_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "uriel.selective_revision.v1"
+    },
+    "policy": {
+      "enum": [
+        "strict",
+        "surviving",
+        "both"
+      ]
+    },
+    "withdrawn": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "unknown_withdrawn": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "seed_broken": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "total_nodes",
+        "strict_invalidated_count",
+        "surviving_invalidated_count",
+        "rerouted_via_backup_count",
+        "retained_count",
+        "ungrounded_or_unverified_count",
+        "cycle_count"
+      ]
+    },
+    "strict_invalidated": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "surviving_invalidated": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "rerouted_via_backup": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "retained": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ungrounded_or_unverified": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "nodes": {
+      "type": "object"
+    },
+    "boundaries": {
+      "type": "object",
+      "required": [
+        "oracle_free",
+        "scientific_truth_decided",
+        "gate_authority",
+        "writes"
+      ]
+    },
+    "report_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "additionalProperties": false
+}
