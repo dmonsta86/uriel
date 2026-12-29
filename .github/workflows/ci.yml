@@ -125,7 +125,8 @@ jobs:
 
   macos-arm64-smoke:
     name: macOS arm64 / Python ${{ matrix.python }}
-    runs-on: macos-latest
+    # Pin stable Apple Silicon (macos-15 arm64); macos-26-arm64 queues can time out at 15m without assigning a runner.
+    runs-on: macos-15
     timeout-minutes: 25
     strategy:
       fail-fast: false
