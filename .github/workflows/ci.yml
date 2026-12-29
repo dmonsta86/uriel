@@ -139,12 +139,13 @@ jobs:
   macos-arm64-smoke:
     name: macOS arm64 / Python ${{ matrix.python }}
     # Pin stable Apple Silicon (macos-15 arm64); macos-26-arm64 queues can time out at 15m without assigning a runner.
+    # Keep a single arm64 smoke interpreter so the macOS queue stays under the 15-minute assignment limit.
     runs-on: macos-15
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.12", "3.14"]
+        python: ["3.12"]
 
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
